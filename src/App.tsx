@@ -238,7 +238,7 @@ export default function App() {
         <section className="hero page-width" id="top">
           <div className="hero-grid">
             <div className="hero-copy">
-              <div className="hero-overline">先锋 Talk　/　第 03 期</div>
+              <div className="hero-overline">LabSide 创业营　/　脑机接口</div>
               <h1>脑机接口，<br />离<span>创业</span>有多远？</h1>
               <p>当患者尝试抬手，设备读到了脑信号，下一步呢？从脑卒中后的上肢康复出发，一起找出值得动手验证的创业机会。</p>
               <div className="hero-actions">
