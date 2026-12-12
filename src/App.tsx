@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  Activity, ArrowDown, ArrowUpRight, BookOpen, BrainCircuit,
+  ArrowDown, ArrowUpRight, BookOpen, BrainCircuit,
   Check, CheckCircle2, ChevronDown, ChevronRight, Circle, ExternalLink,
-  FileText, FlaskConical, HeartPulse, Layers3, Menu, Microchip, Plus, Printer,
-  Radio, RotateCcw, Search, ShieldAlert, Timer, Users, Wifi, X, Zap,
+  FlaskConical, Layers3, Menu, Microchip, Plus, Printer,
+  Radio, RotateCcw, Search, ShieldAlert, Timer, Wifi, X, Zap,
 } from 'lucide-react'
-import { algorithmRows, cards, problems, promptGroups, sources, type Category, type TechCard } from './data/material'
+import { algorithmRows, cards, promptGroups, sources, type Category, type TechCard } from './data/material'
+import { backgrounds, getBackgroundProblems, problems } from './data/backgrounds'
+import BackgroundExplorer from './components/BackgroundExplorer'
 import './App.css'
 
 const categories: Category[] = ['全部', '解码算法', '非植入采集', '植入边界', '反馈执行', '无线与边缘']
@@ -158,8 +160,10 @@ export default function App() {
   const [category, setCategory] = useState<Category>('全部')
   const [query, setQuery] = useState('')
   const [activeCard, setActiveCard] = useState<TechCard | null>(null)
-  const [selectedCards, setSelectedCards] = useState<string[]>(() => readStorage('bci-selected-cards', ['eeg-tcnet', 'fes']))
-  const [problemId, setProblemId] = useState<string>(() => readStorage('bci-problem-id', 'P1'))
+  const [selectedCards, setSelectedCards] = useState<string[]>(() => readStorage('bci-selected-cards', []))
+  const [selectedBackgroundId, setSelectedBackgroundId] = useState<string | null>(() => readStorage('bci-background-id', null))
+  const [problemId, setProblemId] = useState<string | null>(() => readStorage('bci-problem-id', null))
+  const [recommendedOnly, setRecommendedOnly] = useState(false)
   const [openPrompt, setOpenPrompt] = useState('hardware')
   const [checkedPrompts, setCheckedPrompts] = useState<string[]>([])
   const [canvas, setCanvas] = useState<CanvasData>(() => readStorage('bci-venture-canvas', emptyCanvas))
@@ -169,21 +173,23 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false)
   const [showBenchmark, setShowBenchmark] = useState(false)
 
-  const currentProblem = problems.find((problem) => problem.id === problemId) ?? problems[0]
+  const currentBackground = backgrounds.find((background) => background.id === selectedBackgroundId) ?? null
+  const currentProblems = currentBackground ? getBackgroundProblems(currentBackground.id) : []
+  const currentProblem = currentProblems.find((problem) => problem.id === problemId) ?? null
+  const recommendedCardIds = currentBackground ? [...new Set(problems.filter((problem) => problem.backgroundId === currentBackground.id).flatMap((problem) => problem.cardIds))] : []
   const chosenCards = cards.filter((card) => selectedCards.includes(card.id))
-  const filteredCards = useMemo(() => cards.filter((card) => {
+  const filteredCards = cards.filter((card) => {
     const inCategory = category === '全部' || card.category === category
+    const inRecommendation = !recommendedOnly || recommendedCardIds.includes(card.id)
     const haystack = `${card.title}${card.subtitle}${card.summary}${card.category}${Object.values(card.plain).join('')}`.toLowerCase()
-    return inCategory && haystack.includes(query.toLowerCase())
-  }), [category, query])
+    return inCategory && inRecommendation && haystack.includes(query.toLowerCase())
+  })
 
   useEffect(() => { localStorage.setItem('bci-selected-cards', JSON.stringify(selectedCards)) }, [selectedCards])
-  useEffect(() => { localStorage.setItem('bci-problem-id', JSON.stringify(problemId)) }, [problemId])
+  useEffect(() => { localStorage.setItem('bci-background-id', JSON.stringify(currentBackground?.id ?? null)) }, [currentBackground?.id])
+  useEffect(() => { localStorage.setItem('bci-problem-id', JSON.stringify(currentProblem?.id ?? null)) }, [currentProblem?.id])
   useEffect(() => {
     localStorage.setItem('bci-venture-canvas', JSON.stringify(canvas))
-    setSaved(true)
-    const timer = window.setTimeout(() => setSaved(false), 900)
-    return () => window.clearTimeout(timer)
   }, [canvas])
   useEffect(() => {
     if (!toast) return
@@ -204,20 +210,33 @@ export default function App() {
     setToast('已加入小组研读清单')
   }
 
-  const updateCanvas = (key: keyof CanvasData, value: string) => setCanvas({ ...canvas, [key]: value })
+  const showSaved = () => {
+    setSaved(true)
+    window.setTimeout(() => setSaved(false), 900)
+  }
+  const updateCanvas = (key: keyof CanvasData, value: string) => {
+    setCanvas({ ...canvas, [key]: value })
+    showSaved()
+  }
   const importProblem = () => {
+    if (!currentBackground || !currentProblem) {
+      setToast('请先在背景卡中选择背景和问题')
+      return
+    }
     const technologies = chosenCards.map((card) => `${card.title}（${card.subtitle}）`).join(' + ')
     setCanvas({
       ...canvas,
-      problem: `${currentProblem.title}\n${currentProblem.short}`,
+      problem: `背景：${currentBackground.title}\n问题：${currentProblem.title}\n${currentProblem.short}`,
       user: currentProblem.users,
       solution: technologies ? `技术组合：${technologies}\n闭环：` : canvas.solution,
-      risk: currentProblem.assumption,
+      risk: `待访谈验证：${currentProblem.assumption}`,
     })
-    setToast('已带入问题、用户和技术组合')
+    showSaved()
+    setToast('已带入背景、问题、用户和技术组合')
   }
   const clearCanvas = () => {
     setCanvas(emptyCanvas)
+    showSaved()
     setClearConfirm(false)
     setToast('画布已清空')
   }
@@ -230,31 +249,40 @@ export default function App() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'auto', block: 'start' })
     setMobileMenu(false)
   }
+  const selectBackground = (id: string, navigate = false) => {
+    const nextBackground = backgrounds.find((background) => background.id === id) ?? backgrounds[0]
+    const nextProblem = getBackgroundProblems(nextBackground.id)[0]
+    setSelectedBackgroundId(nextBackground.id)
+    setProblemId(nextProblem.id)
+    setToast(`已选择“${nextBackground.title}”，可在详情中更换问题`)
+    if (navigate) window.setTimeout(() => goTo('library'), 50)
+  }
+  const selectProblem = (backgroundId: string, nextProblemId: string) => {
+    const nextBackground = backgrounds.find((background) => background.id === backgroundId) ?? backgrounds[0]
+    const nextProblem = problems.find((problem) => problem.id === nextProblemId && problem.backgroundId === nextBackground.id) ?? getBackgroundProblems(nextBackground.id)[0]
+    setSelectedBackgroundId(nextBackground.id)
+    setProblemId(nextProblem.id)
+    setToast(`已选择问题“${nextProblem.title}”，接下来组合技术`)
+    window.setTimeout(() => goTo('library'), 50)
+  }
 
   const navGroups = [
     {
-      number: '01', label: '共享背景', action: () => goTo('background'),
-      children: [
-        ['认识脑卒中', 'stroke-basics'], ['恢复机制', 'recovery'], ['康复闭环', 'closed-loop'],
-        ['治疗方案', 'treatments'], ['服务流程', 'care-pathway'], ['现实缺口', 'pain-points'],
-      ].map(([label, id]) => ({ label, action: () => goTo(id) })),
-    },
-    {
-      number: '02', label: '问题选择', action: () => goTo('problems'),
-      children: problems.map((problem) => ({
-        label: problem.title,
-        action: () => { setProblemId(problem.id); goTo('problems') },
+      number: '01', label: '背景卡', action: () => goTo('background'),
+      children: backgrounds.map((background) => ({
+        label: background.shortTitle,
+        action: () => { selectBackground(background.id); goTo('background') },
       })),
     },
     {
-      number: '03', label: '技术卡片', action: () => goTo('library'),
+      number: '02', label: '技术卡片', action: () => goTo('library'),
       children: categories.filter((item): item is Exclude<Category, '全部'> => item !== '全部').map((item) => ({
         label: item,
         action: () => { setCategory(item); goTo('library') },
       })),
     },
     {
-      number: '04', label: '研读讲解', action: () => goTo('reading'),
+      number: '03', label: '研读讲解', action: () => goTo('reading'),
       children: [
         { label: '研读清单', action: () => goTo('reading-list') },
         { label: '60 秒领读', action: () => goTo('sixty-seconds') },
@@ -262,21 +290,21 @@ export default function App() {
       ],
     },
     {
-      number: '05', label: '工程质询', action: () => goTo('prompts'),
+      number: '04', label: '工程质询', action: () => goTo('prompts'),
       children: promptGroups.map((group) => ({
         label: group.label.split(' / ')[1],
         action: () => { setOpenPrompt(group.id); goTo(`prompt-${group.id}`) },
       })),
     },
     {
-      number: '06', label: '创业方案', action: () => goTo('canvas'),
+      number: '05', label: '创业方案', action: () => goTo('canvas'),
       children: [
         { label: '创业画布', action: () => goTo('venture-canvas') },
         { label: '一句话路演', action: () => goTo('pitch') },
       ],
     },
     {
-      number: '07', label: '资料来源', action: () => goTo('sources'),
+      number: '06', label: '资料来源', action: () => goTo('sources'),
       children: [
         { label: '检索规则', action: () => goTo('source-rules') },
         { label: '来源清单', action: () => goTo('source-list') },
@@ -309,14 +337,14 @@ export default function App() {
 
       <main>
         <section className="hero page-width" id="top">
-          <div className="hero-kicker"><span>FIELD KIT — 001</span><span>脑机接口 · 神经康复</span><span>背景 → 选题 → 技术 → 研读 → 质询 → 方案</span></div>
+          <div className="hero-kicker"><span>FIELD KIT — 001</span><span>脑机接口 · 六类真实场景</span><span>背景与问题 → 技术 → 研读 → 质询 → 方案</span></div>
           <div className="hero-grid">
             <div className="hero-copy">
               <div className="hero-overline">MINI VENTURE FORUM</div>
               <h1>从脑信号，<br />到一个<span>值得验证</span><br />的创业问题。</h1>
-              <p>一份为小组讨论设计的脑机接口材料包。先理解真实康复流程，再读懂技术边界，最后组合出一条可以被验证、也可以被推翻的科技成果转化路径。</p>
+              <p>一份为小组讨论设计的脑机接口材料包。先从六类真实场景中自主选择一个背景，理解现状、替代方案与证据边界，再组合出一条可以被验证、也可以被推翻的科技成果转化路径。</p>
               <div className="hero-actions">
-                <button className="button primary" onClick={() => goTo('background')}>进入共享背景<ArrowDown size={17} /></button>
+                <button className="button primary" onClick={() => goTo('background')}>选择小组背景<ArrowDown size={17} /></button>
                 <button className="text-button" onClick={() => goTo('library')}>直接查看技术卡<ArrowUpRight size={17} /></button>
               </div>
               <div className="hero-note"><span>本场约定</span>不依赖 AI 生成答案；允许并鼓励沿来源继续检索。</div>
@@ -324,7 +352,7 @@ export default function App() {
             <LoopDiagram />
           </div>
           <div className="hero-stats">
-            <div><strong>01</strong><span>份共享背景<small>建立共同语境</small></span></div>
+            <div><strong>06</strong><span>张背景卡<small>由小组自主选择</small></span></div>
             <div><strong>{cards.length}</strong><span>张技术证据卡<small>事实与边界并列</small></span></div>
             <div><strong>2–3</strong><span>张小组深读<small>由成员领读讲解</small></span></div>
             <div><strong>01</strong><span>个创业方案<small>明确最危险假设</small></span></div>
@@ -333,151 +361,20 @@ export default function App() {
 
         <section className="brief-section" id="background">
           <div className="page-width">
-            <SectionTitle eyebrow="01 / BACKGROUND" title="共享背景" intro="先共享背景，再讨论技术。本场聚焦脑卒中后上肢康复；以下问题线索是讨论起点，不是已经完成的用户访谈，真实需求与支付意愿都要再次验证。" side={<div className="edition-stamp">场景设定<br /><strong>神经康复</strong><span>STROKE / UPPER LIMB</span></div>} />
-            <div className="background-focus"><span>本场方向</span><strong>脑卒中后上肢神经康复</strong></div>
-            <nav className="brief-contents" aria-label="共享背景目录">
-              <span>按顺序阅读</span>
-              {[['stroke-basics', '1 认识脑卒中'], ['recovery', '2 恢复机制'], ['closed-loop', '3 康复闭环'], ['treatments', '4 治疗方案'], ['care-pathway', '5 服务流程'], ['pain-points', '6 现实缺口']].map(([id, label]) => <button key={id} onClick={() => goTo(id)}>{label}<ArrowDown size={13} /></button>)}
-            </nav>
-
-            <section className="stroke-basics background-step" id="stroke-basics">
-              <div className="subsection-heading"><span className="step-number">01</span><div><h3>认识脑卒中</h3><p>脑部供血突然出问题，留下的却可能是一段长期生活。先分清疾病类型、急性期救治与后续康复。</p></div></div>
-              <div className="stroke-definition">
-                <div className="definition-main">
-                  <p>脑卒中俗称“中风”，是脑部血管<strong>突然阻塞</strong>或<strong>破裂出血</strong>，导致脑组织受损的一类急性疾病。脑不同区域承担不同功能，因此损伤可能表现为一侧肢体无力或瘫痪、感觉异常、失语、吞咽困难、认知或情绪变化，而不只是“手不能动”。<a className="inline-source" href={sources.find((s) => s.id === 'S15')?.url} target="_blank" rel="noreferrer">CDC 简介<ArrowUpRight size={13} /></a></p>
-                  <div className="stroke-types">
-                    <article><span>类型 A / 血管堵塞</span><h4>缺血性脑卒中</h4><p>血栓或其他颗粒阻塞脑动脉，血流与氧供应中断。急性期可能采取静脉溶栓、血管内取栓及其他药物治疗，但必须由医生按时间、影像和适应证判断。</p></article>
-                    <article><span>类型 B / 血管破裂</span><h4>出血性脑卒中</h4><p>脑内动脉渗漏或破裂，血液压迫并损伤脑组织。急性期可能需要控制出血、降低风险、药物、介入或手术治疗，路径与缺血性卒中不同。</p></article>
-                  </div>
-                </div>
-                <aside className="emergency-note"><ShieldAlert size={25} /><span>先建立一条安全边界</span><h4>突然出现的脸歪、单侧手臂无力、言语不清，是急症信号。</h4><p>此时应立即联系当地急救服务，而不是等待康复训练或使用任何脑机接口设备。本材料只讨论后续康复，不提供诊断或急性期处置建议。</p></aside>
-              </div>
-              <div className="care-divide">
-                <article><span>第一战场 / 急性期救治</span><h4>先挽救生命与可挽救的脑组织。</h4><p>重点是急诊识别、影像诊断、恢复血流或控制出血、处理并发症，以及后续二级预防。它回答的是：<strong>“怎样阻止损伤进一步扩大？”</strong></p><a href={sources.find((s) => s.id === 'S16')?.url} target="_blank" rel="noreferrer">CDC：卒中治疗<ArrowUpRight size={14} /></a></article>
-                <article><span>第二战场 / 康复与长期生活</span><h4>再恢复功能、活动和生活参与。</h4><p>重点是多学科评估、目标设定、重复练习、并发症管理、辅助代偿、家庭与社会参与。它回答的是：<strong>“怎样在已有损伤基础上重新生活？”</strong></p><a href={sources.find((s) => s.id === 'S17')?.url} target="_blank" rel="noreferrer">NINDS：卒中后康复<ArrowUpRight size={14} /></a></article>
-              </div>
-            </section>
-
-            <section className="recovery-block background-step" id="recovery">
-              <div className="subsection-heading"><span className="step-number">02</span><div><h3>恢复机制</h3><p>“恢复”不只有神经修复，也不等于回到卒中前的自己。恢复程度受伤灶位置与范围、年龄、基础疾病、初始严重程度、认知与情绪、训练剂量和社会支持等共同影响，不能把某个患者的恢复轨迹套用到所有人。</p></div></div>
-              <div className="recovery-mechanisms">
-                <article><span>01</span><h4>自然恢复</h4><p>卒中后的数周至数月，部分神经功能会自然改善，但幅度差异很大。因此研究一种新疗法时，必须设置合适对照，避免把自然恢复全部归功于设备。</p></article>
-                <article><span>02</span><h4>功能重建</h4><p>有目标、渐进、重复的任务练习可促进神经可塑性，帮助重新组织运动控制。关键不是“重复得越多越好”，而是任务、剂量、主动参与和安全性与患者匹配。</p></article>
-                <article><span>03</span><h4>功能代偿</h4><p>通过单手生活技巧、辅助器具、环境改造或照护策略完成活动。代偿不是“放弃恢复”，而是减少当下依赖、提高独立性与参与度。</p></article>
-              </div>
-              <div className="recovery-timeline">
-                <div><span>急性期 / 住院早期</span><strong>稳定病情、筛查风险、尽早评估</strong><p>在医学安全前提下开始体位管理、功能评估与适当活动，同时预防吞咽、跌倒、皮肤等并发症。</p></div>
-                <div><span>亚急性期 / 早期恢复阶段</span><strong>自然恢复与强化训练并行</strong><p>围绕个人目标开展多学科、任务导向训练，并根据耐受和进展不断调整。</p></div>
-                <div><span>慢性期 / 长期生活阶段</span><strong>仍可改善，更强调活动与参与</strong><p>研究中常以卒中 6 个月后称为慢性期。它不代表“康复截止”，仍可训练功能、力量和日常活动。</p></div>
-              </div>
-              <div className="outcome-layers"><strong>评价方案时，分清三层结果：</strong><span><i>层 1</i>损伤与运动控制<small>肌力、关节活动、FMA-UE 等</small></span><ChevronRight size={19} /><span><i>层 2</i>活动能力<small>抓握、穿衣、进食、ARAT 等</small></span><ChevronRight size={19} /><span><i>层 3</i>生活参与<small>独立生活、家庭角色、社会参与</small></span></div>
-            </section>
-
-            <section className="brief-grid background-step" id="closed-loop">
-              <div className="subsection-heading"><span className="step-number">03</span><div><h3>康复闭环</h3><p>把一次训练放进完整康复流程：先识别运动意图，再给出反馈，最后观察结果并调整。这里也要看清患者、治疗师、机构和家庭分别关心什么。</p></div></div>
-              <article className="brief-narrative">
-                <div className="article-label">训练怎样形成闭环</div>
-                <h4>意图、反馈与复评要连在一起</h4>
-                <p>脑卒中后，患者可能长期面临上肢无力、协同异常和日常活动受限。一次训练往往嵌在评估、目标设定、治疗师指导、重复练习、反馈和复评之中。BCI 的潜在价值，是识别运动意图，并在合适时刻把意图与视觉、机械或电刺激反馈配对。</p>
-                <p>但一条能运行的闭环，仍要面对患者差异、跨日波动、电极准备、设备穿脱、异常停止、专业监督和结局评估。<strong>“信号被分类”与“功能得到改善”之间，还有一整条证据链。</strong></p>
-                <div className="evidence-note"><FileText size={19} /><p>2025 年系统综述再评价纳入 18 篇综述：上肢结果总体积极，但长期效果、言语与下肢应用、方法学质量仍有限。它支持“值得探索”，不支持“疗效已经确定”。<a href={sources.find((s) => s.id === 'S09')?.url} target="_blank" rel="noreferrer">查看综述<ArrowUpRight size={14} /></a></p></div>
-              </article>
-              <aside className="stakeholder-panel">
-                <div className="article-label">谁参与这条闭环</div>
-                {[
-                  ['患者', '能否理解、愿意坚持、真正改善日常活动？', HeartPulse],
-                  ['治疗师', '是否容易设置、能解释、可融入现有治疗？', Activity],
-                  ['机构', '人员成本、周转、采购与合规是否可承受？', Layers3],
-                  ['家庭', '照护者能否操作？异常时是否知道如何停止？', Users],
-                ].map(([title, text, Icon]) => {
-                  const RoleIcon = Icon as typeof HeartPulse
-                  return <div className="stakeholder" key={title as string}><RoleIcon size={20} strokeWidth={1.5} /><div><strong>{title as string}</strong><p>{text as string}</p></div></div>
-                })}
-                <div className="assumption-tag">待访谈验证，不当成已知事实</div>
-              </aside>
-            </section>
-
-            <section className="treatments-block background-step" id="treatments">
-              <div className="subsection-heading"><span className="step-number">04</span><div><h3>治疗方案</h3><p>传统康复不是“旧方案”，新技术也不是“替代方案”。“传统／常规”指当前康复服务的基础，“现在的新方案”主要指在此之上增加的反馈、设备与服务方式。实际选择取决于患者目标、残余功能、禁忌证、当地指南和专业人员判断。</p></div></div>
-              <div className="standard-care-grid">
-                <article><span>常规基础 / PT</span><h4>物理治疗：重新获得运动能力</h4><p>包括关节活动、渐进肌力、姿势与平衡、坐站与移动，以及伸手、抓取等重复任务训练。现代实践强调<strong>主动参与、任务特异、渐进难度</strong>，不只是被动按摩或搬动肢体。</p><div><strong>解决什么</strong>无力、运动控制、平衡与活动受限。</div><div><strong>现实负担</strong>需要足量练习和治疗师持续评估；严重患者主动完成动作较困难。</div></article>
-                <article><span>常规基础 / OT</span><h4>作业治疗：把能力用回生活</h4><p>围绕穿衣、进食、洗漱、家务、工作等真实活动训练，同时学习单手策略、使用辅助器具、改造环境。目标不只是“手动得更好”，而是<strong>患者能完成自己重视的事情</strong>。</p><div><strong>解决什么</strong>日常生活活动、独立性与社会参与。</div><div><strong>现实负担</strong>需要高度个体化；治疗室中的进步不一定自动迁移到家庭。</div></article>
-                <article><span>常规基础 / 多学科</span><h4>医学管理与并发症处理</h4><p>医生、护士、物理与作业治疗师、言语治疗师、心理与营养等共同工作。还包括二级预防，以及痉挛、肩痛、吞咽、疲劳、认知和情绪等问题的识别与管理。</p><div><strong>解决什么</strong>影响安全、耐受和长期生活的复杂问题。</div><div><strong>现实负担</strong>任何只采集 EEG 的设备都无法独立承担这套服务。</div></article>
-              </div>
-
-              <div className="enhanced-care">
-                <div className="article-label">现在常用或正在发展的补充方案 / 必须比较增量价值</div>
-                <div className="treatment-table">
-                  <div className="treatment-row treatment-head"><span>方案</span><span>怎么做</span><span>适合讨论的价值</span><span>局限与代价</span></div>
-                  {[
-                    ['强制性运动疗法（CIMT）', '限制健侧并集中练习患侧，把使用患肢带入日常任务。', '有一定腕、手指伸展能力者的主动使用与功能练习。', '有功能门槛；疲劳、依从性与跌倒等风险需评估。', '选择性常规'],
-                    ['镜像疗法／运动想象', '借镜像视觉或心中模拟动作，配合常规康复练习。', '较低设备门槛的动作准备、注意和意图训练。', '需要理解指令与持续注意；不能把想象本身当作实际活动能力。', '辅助训练'],
-                    ['FES／NMES／肌电反馈', '电刺激引发目标肌肉收缩，或用肌电信号提供生物反馈。', '在合适患者中辅助动作、肌力与任务练习。', '电极放置、剂量、皮肤和疲劳管理；常规 FES 与 BCI–FES 不能混为一谈。', '设备辅助'],
-                    ['矫形器／机器人／VR', '提供支撑、重复动作、虚拟任务与视觉反馈。', '增加练习机会、辅助动作完成、提高任务趣味性。', '成本、体积、穿脱、校准与维护；不同指南和地区推荐并不完全相同。', '设备辅助'],
-                    ['远程与居家康复', '通过视频、应用或传感器进行指导、记录和复评。', '延续训练、减少交通障碍、连接治疗师与家庭。', '设备与培训、数字鸿沟、异常监督、隐私和情绪监测不可省略。', '服务方式'],
-                    ['BCI + FES／矫形器', '检测运动相关脑活动，在意图出现时触发电刺激或机械动作。', '为严重运动障碍者增加“意图—动作—感觉”配对反馈。', '准备与校准、跨日稳定、误触发、监督、样本与长期证据；不能替代常规康复。', '研究／特定产品'],
-                  ].map((row) => <div className="treatment-row" key={row[0]}><span><small>{row[4]}</small><strong>{row[0]}</strong></span><span>{row[1]}</span><span>{row[2]}</span><span>{row[3]}</span></div>)}
-                </div>
-                <p className="treatment-note"><ShieldAlert size={16} />同一个技术在不同人群中的推荐强度可能不同。例如 NICE 对 CIMT 设有腕、手指伸展条件，对上肢机器人训练持不推荐常规使用的立场；因此创业方案必须注明目标地区、具体适应人群与证据，而不是只写“指南推荐”。<a href={sources.find((s) => s.id === 'S18')?.url} target="_blank" rel="noreferrer">查看 NICE 原文<ArrowUpRight size={13} /></a></p>
-              </div>
-              <div className="dose-example"><div><strong>3<small>小时 / 天</small></strong><span>多学科康复总时长</span></div><div><strong>5<small>天 / 周</small></strong><span>按需要提供康复</span></div><p>这是 NICE 2023 对有康复需求者的建议示例，不是给本场患者开具的统一处方。它也揭示了现实矛盾：<strong>有效康复需要剂量，而剂量需要人员、时间、费用与患者耐受。</strong><a href={sources.find((s) => s.id === 'S18')?.url} target="_blank" rel="noreferrer">来源<ArrowUpRight size={13} /></a></p></div>
-            </section>
-
-            <section className="workflow-block background-step" id="care-pathway">
-              <div className="subsection-heading"><span className="step-number">05</span><div><h3>服务流程</h3><p>现有康复服务实际上怎样运转？下面是用于理解利益相关者的简化流程，不代表所有医院的统一制度。BCI 若要进入服务，必须嵌入其中一环，而不是另起一套无人负责的流程。</p></div></div>
-              <div className="care-pathway-grid">
-                {[
-                  ['筛查与综合评估', '诊断与稳定性、运动、感觉、认知、语言、情绪、吞咽、家庭环境。', '医生 / 护士 / 各治疗师'],
-                  ['共同设定目标', '把“恢复手功能”改写为有意义的短长期目标，如独立拿杯或穿衣。', '患者 / 家属 / 多学科团队'],
-                  ['制定处方与剂量', '选择 PT、OT、并发症管理和辅助技术，确定频率、强度与停止条件。', '医生 / 治疗师'],
-                  ['实施训练与反馈', '主动任务练习，必要时配合镜像、FES、机器人或其他辅助。', '患者 / 治疗师 / 照护者'],
-                  ['记录与阶段复评', '观察功能、活动、耐受和不良事件，使用合适量表与真实任务复评。', '多学科团队'],
-                  ['出院与长期支持', '家庭计划、远程或社区康复、辅助器具、环境改造和定期再评估。', '家庭 / 社区 / 服务机构'],
-                ].map(([title, text, role], index) => <article key={title}><span>0{index + 1}</span><h4>{title}</h4><p>{text}</p><small>{role}</small></article>)}
-              </div>
-            </section>
-
-            <section className="pain-points-block background-step" id="pain-points">
-              <div className="subsection-heading"><span className="step-number">06</span><div><h3>现实缺口</h3><p>现有方案的问题，不只是“技术不够先进”。以下是供小组选择的待验证问题线索，来自对流程与证据的梳理，不代表每一家机构、每一位患者都存在同样程度的问题。</p></div></div>
-              <div className="pain-point-grid">
-                {[
-                  ['剂量与可及性', '有效训练需要时间和专业人员，但机构排期、地区资源、交通与费用可能限制实际训练量。', '谁的时间最稀缺？节省的是训练时间还是非训练时间？'],
-                  ['严重患者的主动参与', '当患者几乎无法产生可见动作时，传统任务练习和某些疗法难以开展，治疗师也难判断其运动意图。', '脑信号能提供什么其他信号无法提供的增量？'],
-                  ['反馈与动作不同步', '患者做出的努力、设备识别、机械或电刺激反馈之间可能存在延迟、误触发或不可解释。', '怎样定义一次可信、有效且安全的训练试次？'],
-                  ['个体化与跨日变化', '伤灶、残余功能、疲劳、情绪和 EEG 信号都存在差异，同一参数与模型未必每天适用。', '谁负责校准？复评后如何调整？'],
-                  ['院内外连续性', '出院后训练可能中断；家庭佩戴、清洁、操作、监督和异常处理都比实验室复杂。', '没有治疗师在场时，哪些功能必须简化或停止？'],
-                  ['结局与支付错位', '解码准确率提高不等于日常活动改善；采购者、使用者、受益者与维护者也可能不同。', '谁愿意为哪一个可测量结果付费？'],
-                ].map(([title, text, question], index) => <article key={title}><span>缺口 0{index + 1}</span><h4>{title}</h4><p>{text}</p><div><Circle size={13} />{question}</div></article>)}
-              </div>
-            </section>
-          </div>
-        </section>
-
-        <section className="problems-section page-width" id="problems">
-          <SectionTitle eyebrow="02 / PROBLEM" title="问题选择" intro="先选一个足够小的问题：不是“做一款脑机接口产品”，而是为特定的人，在特定流程中，改善一个可观察的结果。三条线索任选其一，也可以自行改写。" side={<div className="rule-chip"><Users size={17} />6–8 人共同决策</div>} />
-          <div className="problem-layout">
-            <div className="problem-list">
-              {problems.map((problem) => <button key={problem.id} onClick={() => setProblemId(problem.id)} className={problemId === problem.id ? 'problem-tab active' : 'problem-tab'}><span>{problem.number}</span><div><strong>{problem.title}</strong><p>{problem.short}</p></div><ChevronRight size={20} /></button>)}
-            </div>
-            <article className="problem-detail" key={currentProblem.id}>
-              <div className="problem-detail-top"><span>问题线索 {currentProblem.number}</span><span>待验证</span></div>
-              <h3>{currentProblem.title}</h3>
-              <p className="problem-context">{currentProblem.context}</p>
-              <dl><div><dt>相关角色</dt><dd>{currentProblem.users}</dd></div><div><dt>最危险的需求假设</dt><dd>{currentProblem.assumption}</dd></div></dl>
-              <div className="problem-questions">{currentProblem.questions.map((question, index) => <p key={question}><span>Q{index + 1}</span>{question}</p>)}</div>
-              <div className="recommended"><span>建议从这些卡开始</span><div>{currentProblem.cardIds.map((id) => { const card = cards.find((item) => item.id === id)!; return <button key={id} onClick={() => setActiveCard(card)}>{card.index} {card.title}<ArrowUpRight size={14} /></button> })}</div></div>
-            </article>
+            <SectionTitle eyebrow="01 / BACKGROUND" title="背景卡" intro="每组从六个真实场景中任选一个。打开卡片，先看清谁在什么流程中遇到困难、现有办法解决了什么、还有哪些缺口，再决定技术是否值得加入。" side={<div className="edition-stamp">小组自主选择<br /><strong>06 个方向</strong><span>ONE TEAM / ONE CONTEXT</span></div>} />
+            <BackgroundExplorer selectedId={currentBackground?.id ?? null} selectedProblemId={currentProblem?.id ?? null} onSelect={selectBackground} onSelectProblem={selectProblem} />
           </div>
         </section>
 
         <section className="library-section" id="library">
           <div className="page-width">
-            <SectionTitle eyebrow="03 / TECHNOLOGY" title="技术卡片" intro="读参数，也读参数之外。全组共享同一技术池，只选 2–3 张深读，由一两位成员研读原始资料，再用 60 秒向全组解释：它是什么、哪里不足、对创业有什么启发。" side={<div className="selected-counter"><strong>{selectedCards.length}</strong><span>/ 3 张已选</span></div>} />
+            <SectionTitle eyebrow="02 / TECHNOLOGY" title="技术卡片" intro="读参数，也读参数之外。全组共享同一技术池，只选 2–3 张深读，由一两位成员研读原始资料，再用 60 秒向全组解释：它是什么、哪里不足、对创业有什么启发。" side={<div className="selected-counter"><strong>{selectedCards.length}</strong><span>/ 3 张已选</span></div>} />
+            <div className="library-context-row"><span>当前背景：<strong>{currentBackground?.title ?? '尚未选择'}</strong> · 可复用技术池</span><button className={recommendedOnly ? 'active' : ''} onClick={() => setRecommendedOnly(!recommendedOnly)} aria-pressed={recommendedOnly} disabled={!currentBackground}>{recommendedOnly ? <Check size={15} /> : <Circle size={15} />}{recommendedOnly ? '正在只看本背景推荐' : '只看本背景推荐'}</button></div>
             <div className="library-tools">
               <div className="category-filter">{categories.map((item) => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}{item !== '全部' && <span>{cards.filter((card) => card.category === item).length}</span>}</button>)}</div>
               <label className="search-box"><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索技术、设备或参数" aria-label="搜索技术卡" />{query && <button onClick={() => setQuery('')} aria-label="清空搜索"><X size={16} /></button>}</label>
             </div>
-            <div className="library-caption"><span>显示 {filteredCards.length} 张技术卡</span><span><span className="live-dot" />参数须与来源和适用条件一起阅读</span></div>
+            <div className="library-caption"><span>显示 {filteredCards.length} 张技术卡{recommendedOnly && currentBackground && ` · 来自 ${currentBackground.shortTitle} 的问题提示`}</span><span><span className="live-dot" />推荐不等于临床适用；参数须与来源一起阅读</span></div>
             <div className="tech-grid">
               {filteredCards.map((card) => {
                 const Icon = categoryIcons[card.category]
@@ -498,7 +395,7 @@ export default function App() {
                 </article>
               })}
             </div>
-            {filteredCards.length === 0 && <div className="empty-state"><Search size={28} /><strong>没有找到匹配的技术卡</strong><button onClick={() => { setQuery(''); setCategory('全部') }}>重置筛选</button></div>}
+            {filteredCards.length === 0 && <div className="empty-state"><Search size={28} /><strong>没有找到匹配的技术卡</strong><button onClick={() => { setQuery(''); setCategory('全部'); setRecommendedOnly(false) }}>重置筛选</button></div>}
 
             <div className="benchmark-bar">
               <button onClick={() => setShowBenchmark(!showBenchmark)} aria-expanded={showBenchmark}><span><Layers3 size={19} /><strong>算法参数对照表</strong><small>9 个模型 · 同一论文表 V · 点击查看</small></span><ChevronDown size={20} className={showBenchmark ? 'rotated' : ''} /></button>
@@ -508,7 +405,7 @@ export default function App() {
         </section>
 
         <section className="reading-section page-width" id="reading">
-          <SectionTitle eyebrow="04 / READING" title="研读讲解" intro="把资料读成组内共识。不要求每个人都读完整篇论文，由领读人承担检索与解释，其他成员负责质询；所有关键判断都要能回到原始来源。" />
+          <SectionTitle eyebrow="03 / READING" title="研读讲解" intro="把资料读成组内共识。不要求每个人都读完整篇论文，由领读人承担检索与解释，其他成员负责质询；所有关键判断都要能回到原始来源。" />
           <div className="reading-layout">
             <div className="reading-board" id="reading-list">
               <div className="reading-board-head"><span>本组研读清单</span><strong>{selectedCards.length} / 3</strong></div>
@@ -542,7 +439,7 @@ export default function App() {
 
         <section className="prompts-section" id="prompts">
           <div className="page-width">
-            <SectionTitle eyebrow="05 / QUESTIONS" title="工程质询" intro="在画产品之前，先过这五组问题。它们没有统一的“标准答案”；把不能回答的项留下来，标注需要检索的原始资料、需要实测的指标，或需要访谈的角色。" side={<div className="rule-chip"><CheckCircle2 size={17} />已讨论 {checkedPrompts.length} / 5</div>} />
+            <SectionTitle eyebrow="04 / QUESTIONS" title="工程质询" intro="在画产品之前，先过这五组问题。它们没有统一的“标准答案”；把不能回答的项留下来，标注需要检索的原始资料、需要实测的指标，或需要访谈的角色。" side={<div className="rule-chip"><CheckCircle2 size={17} />已讨论 {checkedPrompts.length} / 5</div>} />
             <div className="prompts-layout">
               <div className="prompt-accordion">
                 {promptGroups.map((group) => {
@@ -565,10 +462,10 @@ export default function App() {
         </section>
 
         <section className="canvas-section page-width" id="canvas">
-          <SectionTitle eyebrow="06 / VENTURE" title="创业方案" intro="最后，把技术组合成一个可证伪的方案。一张画布只回答一个具体问题；允许保留未知，不允许用“提高疗效”“赋能康复”等口号代替机制、用户与验证。" side={<div className={saved ? 'save-status visible' : 'save-status'}><Check size={14} />已保存在本机</div>} />
+          <SectionTitle eyebrow="05 / VENTURE" title="创业方案" intro="最后，把技术组合成一个可证伪的方案。一张画布只回答一个具体问题；允许保留未知，不允许用“提高疗效”“赋能康复”等口号代替机制、用户与验证。" side={<div className={saved ? 'save-status visible' : 'save-status'}><Check size={14} />已保存在本机</div>} />
           <div className="canvas-toolbar">
-            <div><span>当前问题线索</span><strong>{currentProblem.number} · {currentProblem.title}</strong></div>
-            <button className="button secondary" onClick={importProblem}><ArrowDown size={16} />带入问题与已选技术</button>
+            <div><span>{currentBackground?.title ?? '尚未选择背景'} / 当前问题</span><strong>{currentProblem ? `${currentProblem.number} · ${currentProblem.title}` : '请在背景卡详情中选择'}</strong></div>
+            <button className="button secondary" onClick={importProblem} disabled={!currentBackground || !currentProblem}><ArrowDown size={16} />带入问题与已选技术</button>
             <button className="button ghost" onClick={printCanvas}><Printer size={16} />打印画布</button>
           </div>
           <div className="venture-canvas" id="venture-canvas">
@@ -589,10 +486,10 @@ export default function App() {
 
         <section className="sources-section" id="sources">
           <div className="page-width">
-            <SectionTitle eyebrow="07 / SOURCES" title="资料来源" intro="每个关键判断，都有出处。论文、复现研究与厂商资料分开标注；网页是阅读入口，不替代原始论文、设备手册、临床规范与真实访谈。" />
-            <div className="source-legend" id="source-rules"><span><i className="peer" />同行评审</span><span><i className="benchmark" />复现基准</span><span><i className="vendor" />厂商 / 官方资料</span><p>检索时请记录：版本、访问日期、适用条件与原文页码。</p></div>
+            <SectionTitle eyebrow="06 / SOURCES" title="资料来源" intro="每个关键判断，都有出处。论文、复现研究与厂商资料分开标注；网页是阅读入口，不替代原始论文、设备手册、临床规范与真实访谈。" />
+            <div className="source-legend" id="source-rules"><span><i className="peer" />同行评审</span><span><i className="benchmark" />复现基准</span><span><i className="official" />政府 / 指南 / 专业组织</span><span><i className="vendor" />厂商资料</span><p>检索时请记录：版本、访问日期、适用条件与原文页码。</p></div>
             <div className="source-list" id="source-list">
-              {sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer" className="source-row"><span className="source-id">{source.id}</span><span className={`source-kind ${source.kind === '同行评审' ? 'peer' : source.kind === '复现基准' ? 'benchmark' : 'vendor'}`}>{source.kind}</span><span className="source-title"><strong>{source.title}</strong><small>{source.publisher} · {source.year}</small></span><ExternalLink size={17} /></a>)}
+              {sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer" className="source-row"><span className="source-id">{source.id}</span><span className={`source-kind ${source.kind === '同行评审' ? 'peer' : source.kind === '复现基准' ? 'benchmark' : source.kind === '官方文档' ? 'official' : 'vendor'}`}>{source.kind}</span><span className="source-title"><strong>{source.title}</strong><small>{source.publisher} · {source.year}</small></span><ExternalLink size={17} /></a>)}
             </div>
           </div>
         </section>
