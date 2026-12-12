@@ -1,3 +1,4 @@
+import { exportDraft } from './exportDraft'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity, ArrowDown, ArrowUpRight, BookOpen, BrainCircuit,
@@ -498,6 +499,9 @@ export default function App() {
         <section className="canvas-section page-width" id="canvas">
           <SectionTitle eyebrow="06 / VENTURE" title="创业方案" intro="最后，把技术组合成一个可证伪的方案。一张画布只回答一个具体问题；允许保留未知，不允许用“提高疗效”“赋能康复”等口号代替机制、用户与验证。" side={<div className={saved ? 'save-status visible' : 'save-status'}><Check size={14} />已保存在本机</div>} />
           <div className="canvas-toolbar">
+            <button className="button secondary" onClick={() => exportDraft('/bci', {
+              selectedCards, problemId, checkedPrompts, leaders: {}, canvas,
+            })}>导出至会员站</button>
             <div><span>当前问题线索</span><strong>{currentProblem.number} · {currentProblem.title}</strong></div>
             <button className="button secondary" onClick={importProblem}><ArrowDown size={16} />带入问题与已选技术</button>
             <button className="button ghost" onClick={printCanvas}><Printer size={16} />打印画布</button>

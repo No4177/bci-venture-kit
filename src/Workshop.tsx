@@ -1,3 +1,4 @@
+import { exportDraft } from './exportDraft'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowDown, ArrowUpRight, BookOpen,
@@ -404,6 +405,9 @@ export default function Workshop({ topic, material }: { topic: Topic; material: 
         <section className="canvas-section page-width" id="canvas">
           <SectionTitle eyebrow="06 / VENTURE" title={topic.name+" · 创业方案"} intro="填写证据与未知项，确定未来七天可以完成的验证。" side={!saveError && <span className="save-status visible"><Check size={14}/>已保存在本机</span>} />
           <div className="canvas-toolbar">
+            <button className="button secondary" onClick={() => exportDraft(topic.path, {
+              selectedCards, problemId, checkedPrompts, leaders, canvas,
+            })}>导出至会员站</button>
             <div><span>当前问题线索</span><strong>{currentProblem.number} · {currentProblem.title}</strong></div>
             <button className="button secondary" onClick={importProblem}><ArrowDown size={16} />带入问题与已选技术</button>
             <button className="button ghost" onClick={printCanvas}><Printer size={16} />打印画布</button>
