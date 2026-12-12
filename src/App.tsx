@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown, ArrowUpRight, BookOpen, BrainCircuit,
   Check, CheckCircle2, ChevronDown, ChevronRight, Circle, ExternalLink,
@@ -157,6 +157,7 @@ function TechModal({ card, onClose, selected, onToggle }: { card: TechCard; onCl
 }
 
 export default function App() {
+  const registration = useRef<HTMLDialogElement>(null)
   const [category, setCategory] = useState<Category>('全部')
   const [query, setQuery] = useState('')
   const [activeCard, setActiveCard] = useState<TechCard | null>(null)
@@ -347,9 +348,18 @@ export default function App() {
                 <button className="button primary" onClick={() => goTo('background')}>选择小组背景<ArrowDown size={17} /></button>
                 <button className="text-button" onClick={() => goTo('library')}>直接查看技术卡<ArrowUpRight size={17} /></button>
               </div>
-              <div className="hero-note"><span>本场约定</span>不依赖 AI 生成答案；允许并鼓励沿来源继续检索。</div>
             </div>
             <LoopDiagram />
+          </div>
+          <dialog className="registration" ref={registration} aria-labelledby="registration-title">
+            <h2 id="registration-title">报名待开放</h2>
+            <p>活动时间、地点和报名链接将在确认后公布。现在可以先浏览技术卡，选一个想带到现场讨论的问题。</p>
+            <form method="dialog"><button className="button primary">知道了</button></form>
+          </dialog>
+          <div className="event-intro">
+            <h2>活动介绍</h2>
+            <p>每组 6–8 人，先选一个康复场景中的具体困难，再挑选技术卡，轮流用 60 秒讲解证据与局限。最后在创业画布上写下方案，以及能推翻它的一次小实验。</p>
+            <button className="text-button" onClick={() => goTo('background')}>进入共享背景<ArrowDown size={17} /></button>
           </div>
           <div className="hero-stats">
             <div><strong>06</strong><span>张背景卡<small>由小组自主选择</small></span></div>
