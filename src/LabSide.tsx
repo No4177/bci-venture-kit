@@ -23,6 +23,7 @@ export default function LabSide() {
       <section className="camp-lead">
         <h1>从前沿科技，<wbr/>到<span>真实创业</span></h1>
         <p>面向大学生与科技创业团队的跨学科研讨营。选择一个方向，和队友一起读论文、拆解真实场景，设计第一次创业实验。</p>
+        <p className="event-info">6–8 人一组 · 活动时间与地点待公布</p>
       </section>
       <section id="topics" className="topic-list" aria-label="科技主题">
         {topics.map(topic => <a key={topic.path} href={topic.path} style={{'--accent':topic.color} as React.CSSProperties}>

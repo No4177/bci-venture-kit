@@ -94,3 +94,4 @@
   .workshop .print-answer { display: block; white-space: pre-wrap; font-weight: 400; }
   .workshop { overflow: visible; }
 }
+.camp .camp-lead .event-info { color: var(--teal-dark); font-size: 14px; font-weight: 600; margin-top: 12px; }
