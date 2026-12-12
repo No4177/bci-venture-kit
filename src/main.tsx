@@ -6,9 +6,11 @@ import App from './App.tsx'
 import LabSide from './LabSide'
 import Workshop from './Workshop'
 import { topics } from './topics'
+import { world } from './data/world'
 import './labside.css'
 
 const workshops = [
+  { topic: topics[1], material: world },
 ]
 const path = location.pathname.replace(/\/$/, '')
 if (path) {

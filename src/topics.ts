@@ -7,5 +7,11 @@ export const topics = [
     steps: ['感知','解码','反馈','观察','调整'],
     intro: '从上肢康复训练出发，检验动作反馈能否跟上患者的运动意图。',
   },
+  {
+    path: '/world-model', name: '世界模型', english: 'World Models', icon: Box,
+    question: '如何通过模拟未来降低现实试错成本？', color: '#2454a4',
+    steps: ['观察','建模','预测','规划','验证'],
+    intro: '仓库改造前，能否先在模型里演练一次？从叉车绕行到货架调整，找出值得交给模拟器的决策。',
+  },
 ]
 export type Topic = typeof topics[number]
