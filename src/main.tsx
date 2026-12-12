@@ -7,10 +7,12 @@ import LabSide from './LabSide'
 import Workshop from './Workshop'
 import { topics } from './topics'
 import { world } from './data/world'
+import { robot } from './data/robot'
 import './labside.css'
 
 const workshops = [
   { topic: topics[1], material: world },
+  { topic: topics[2], material: robot },
 ]
 const path = location.pathname.replace(/\/$/, '')
 if (path) {

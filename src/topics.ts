@@ -13,5 +13,11 @@ export const topics = [
     steps: ['观察','建模','预测','规划','验证'],
     intro: '仓库改造前，能否先在模型里演练一次？从叉车绕行到货架调整，找出值得交给模拟器的决策。',
   },
+  {
+    path: '/embodied-ai', name: '具身智能', english: 'Embodied AI', icon: Bot,
+    question: '如何让机器人完成有商业价值的工作？', color: '#536170',
+    steps: ['感知','理解','规划','执行','反馈'],
+    intro: '一箱混装商品里，有软袋、反光瓶和易碎品。哪些值得交给机械臂？把失败重试和人工接管也算进成本。',
+  },
 ]
 export type Topic = typeof topics[number]
