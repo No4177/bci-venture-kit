@@ -28,8 +28,10 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<App />} />
+        <Route path="/" element={<LabSide />} />
         <Route path="/labside" element={<LabSide />} />
+        <Route path="/bci" element={<App />} />
+        <Route path="/bci/" element={<App />} />
         {workshops.map(({topic,material}) =>
           <Route key={topic.path} path={topic.path} element={<Workshop key={topic.path} topic={topic} material={material}/>}/>
         )}

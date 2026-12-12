@@ -13,7 +13,7 @@ export default function LabSide() {
   const registration = useRef<HTMLDialogElement>(null)
   return <div className="camp page-width">
     <header>
-      <a href="/labside"><Layers3 size={29}/> LabSide 创业营</a>
+      <a href="/"><Layers3 size={29}/> LabSide 创业营</a>
       <nav><a href="#topics">科技主题</a><a href="#process">研讨流程</a><a href="#references">资料说明</a></nav>
       <button className="button primary" onClick={() => registration.current?.showModal()}>
         报名待开放 <ArrowUpRight size={16}/>
