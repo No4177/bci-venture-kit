@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity, ArrowDown, ArrowUpRight, BookOpen, BrainCircuit,
   Check, CheckCircle2, ChevronDown, ChevronRight, Circle, ExternalLink,
@@ -141,6 +141,7 @@ function TechModal({ card, onClose, selected, onToggle }: { card: TechCard; onCl
 }
 
 export default function App() {
+  const registration = useRef<HTMLDialogElement>(null)
   const [category, setCategory] = useState<Category>('全部')
   const [query, setQuery] = useState('')
   const [activeCard, setActiveCard] = useState<TechCard | null>(null)
@@ -235,19 +236,29 @@ export default function App() {
 
       <main>
         <section className="hero page-width" id="top">
-          <div className="hero-kicker"><span>FIELD KIT — 001</span><span>脑机接口 · 神经康复</span><span>背景 → 选题 → 技术 → 研读 → 质询 → 方案</span></div>
           <div className="hero-grid">
             <div className="hero-copy">
-              <div className="hero-overline">MINI VENTURE FORUM</div>
-              <h1>从脑信号，<br />到一个<span>值得验证</span><br />的创业问题。</h1>
-              <p>一份为小组讨论设计的脑机接口材料包。先理解真实康复流程，再读懂技术边界，最后组合出一条可以被验证、也可以被推翻的科技成果转化路径。</p>
+              <div className="hero-overline">先锋 Talk　/　第 03 期</div>
+              <h1>脑机接口，<br />离<span>创业</span>有多远？</h1>
+              <p>当患者尝试抬手，设备读到了脑信号，下一步呢？从脑卒中后的上肢康复出发，一起找出值得动手验证的创业机会。</p>
               <div className="hero-actions">
-                <button className="button primary" onClick={() => goTo('background')}>进入共享背景<ArrowDown size={17} /></button>
-                <button className="text-button" onClick={() => goTo('library')}>直接查看技术卡<ArrowUpRight size={17} /></button>
+                <button className="button primary" aria-haspopup="dialog" onClick={() => registration.current?.showModal()}>
+                  报名待开放 <ChevronRight size={17} />
+                </button>
+                <button className="text-button" onClick={() => goTo('library')}>浏览技术卡<ArrowUpRight size={17} /></button>
               </div>
-              <div className="hero-note"><span>本场约定</span>不依赖 AI 生成答案；允许并鼓励沿来源继续检索。</div>
             </div>
             <LoopDiagram />
+          </div>
+          <dialog className="registration" ref={registration} aria-labelledby="registration-title">
+            <h2 id="registration-title">报名待开放</h2>
+            <p>活动时间、地点和报名链接将在确认后公布。现在可以先浏览技术卡，选一个想带到现场讨论的问题。</p>
+            <form method="dialog"><button className="button primary">知道了</button></form>
+          </dialog>
+          <div className="event-intro">
+            <h2>活动介绍</h2>
+            <p>每组 6–8 人，先选一个康复场景中的具体困难，再挑选技术卡，轮流用 60 秒讲解证据与局限。最后在创业画布上写下方案，以及能推翻它的一次小实验。</p>
+            <button className="text-button" onClick={() => goTo('background')}>进入共享背景<ArrowDown size={17} /></button>
           </div>
           <div className="hero-stats">
             <div><strong>01</strong><span>份共享背景<small>建立共同语境</small></span></div>
