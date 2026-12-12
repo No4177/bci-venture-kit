@@ -249,7 +249,7 @@ export default function Workshop({ topic, material }: { topic: Topic; material: 
     <div className="app-shell workshop" style={{ '--teal': topic.color } as React.CSSProperties}>
       {saveError && <p role="alert" className="save-error">本机存储不可用或记录损坏，本次进度未保存。请在关闭前打印画布。</p>}
       <header className="site-header">
-        <a className="brand" href="/labside" aria-label="返回 LabSide 创业营">
+        <a className="brand" href="/" aria-label="返回 LabSide 创业营">
           <span className="brand-mark"><topic.icon size={23} /></span>
           <span>LabSide<small>创业营 · {topic.name}</small></span>
         </a>
