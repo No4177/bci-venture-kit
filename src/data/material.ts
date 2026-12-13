@@ -25,6 +25,7 @@ export type TechCard = {
   }
   status: string
   accent: string
+  sensorCount?: string
   facts: { label: string; value: string }[]
   limitations: string[]
   venture: string
@@ -584,7 +585,18 @@ const plainExplanations: Record<string, TechCard['plain']> = {
   },
 }
 
-export const cards: TechCard[] = baseCards.map((card) => ({ ...card, plain: plainExplanations[card.id] }))
+const sensorCounts: Record<string, string> = {
+  'eeg-tcnet': '基准测试：22 个 EEG 通道（不是设备固定配置）',
+  riemannian: '随数据集与电极帽配置变化，不固定',
+  tpct: '基准测试：22 个 EEG 通道（不是设备固定配置）',
+  cyton: '8 个采集通道；可扩展至 16，电极另配',
+  gnautilus: '可选 8 / 16 / 32 / 64 通道',
+  epocx: '14 个采集通道 + 2 个参考电极',
+  dsi24: '21 个主要采集通道 + 3 个辅助通道',
+  implant: 'N1 标称 1024 个电极，分布于 64 根线程',
+}
+
+export const cards: TechCard[] = baseCards.map((card) => ({ ...card, plain: plainExplanations[card.id], sensorCount: sensorCounts[card.id] }))
 
 export const algorithmRows = [
   ['EEGNet（复现）', '72.40%', '2.63k', '13.1 MMAC', '396 kB'],

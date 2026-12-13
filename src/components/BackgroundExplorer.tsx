@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { ArrowDown, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronRight, Circle, ExternalLink, FlaskConical, Lightbulb, ShieldAlert, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronRight, Circle, ExternalLink, FlaskConical, Lightbulb, MessagesSquare, ShieldAlert, X } from 'lucide-react'
 import { backgrounds, getBackgroundProblems, type EvidenceItem } from '../data/backgrounds'
 import { sources } from '../data/material'
 
@@ -102,6 +102,18 @@ function BackgroundModal({ backgroundId, selectedId, selectedProblemId, onSelect
           <section className="background-detail-section background-boundary-section">
             <div className="background-detail-heading"><span>06</span><div><h4>安全与证据边界</h4><p>不得夸大疗效、预测能力或“读心”</p></div><ShieldAlert size={19} /></div>
             {background.boundaries.map((item) => <EvidenceText item={item} key={item.text} />)}
+          </section>
+          <section className="background-detail-section background-discussion-section">
+            <div className="background-detail-heading"><span>07</span><div><h4>背景讨论：这是不是一个值得付费解决的问题？</h4><p>先讨论，不急着选技术；老师提示只帮助追问，不替代小组判断</p></div><MessagesSquare size={19} /></div>
+            <div className="market-discussion-prompts">
+              <div><span>01 / 使用者</span><strong>谁真正使用？</strong><p>患者、照护者、教师还是一线员工？谁承担佩戴、操作和维护？</p></div>
+              <div><span>02 / 买单者</span><strong>谁愿意付费？</strong><p>使用者、家属、医院、学校或企业是否为同一方？付费理由是什么？</p></div>
+              <div><span>03 / 刚需程度</span><strong>是真痛点、真刚需吗？</strong><p>问题多久发生一次？不解决会怎样？现有办法为什么还不够？</p></div>
+            </div>
+            <div className="background-discussion-hints">
+              {background.discussionHints.map((item) => <EvidenceText item={item} key={item.label} />)}
+            </div>
+            <p className="discussion-output"><strong>讨论产出：</strong>用一句“____使用，____买单；我们认为它是／不是刚需，因为____”写下暂定判断，再列出还需访谈谁。</p>
           </section>
           <div className="background-next-step"><div><span>选择之后的衔接</span><strong>在上方选择一个问题 → 组合技术 → 填写创业画布</strong></div><ArrowDown size={19} /></div>
         </div>

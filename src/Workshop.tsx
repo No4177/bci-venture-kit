@@ -9,7 +9,7 @@ import type { Material } from './data/types'
 import type { Topic } from './topics'
 import { z } from 'zod'
 
-type TechCard = Material['cards'][number] & { index: string }
+type TechCard = Material['cards'][number] & { index: string; sensorCount?: string }
 
 function Benchmark({ material }: { material: Material }) {
   const { benchmark, sources } = material
@@ -120,6 +120,7 @@ function TechModal({ material, card, onClose, selected, onToggle }: { material: 
         </header>
         <div className="modal-scroll">
           <p className="modal-lead">{card.summary}</p>
+          {card.sensorCount && <div className="sensor-count-callout"><div><span>电极 / 传感器数量</span><strong>{card.sensorCount}</strong></div></div>}
           <div className="fact-grid">
             {card.facts.map((fact) => <div className="fact" key={fact.label}><span>{fact.label}</span><strong>{fact.value}</strong></div>)}
           </div>

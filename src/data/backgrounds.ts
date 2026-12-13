@@ -18,6 +18,7 @@ export type Background = {
   gaps: EvidenceItem[]
   solutions: EvidenceItem[]
   boundaries: EvidenceItem[]
+  discussionHints: EvidenceItem[]
 }
 
 export type VentureProblem = {
@@ -61,6 +62,10 @@ export const backgrounds: Background[] = [
       { text: '突然出现的脸歪、单侧手臂无力或言语不清属于急症信号，应立即联系当地急救服务；康复设备不能用于等待或替代急性期救治。', sourceIds: ['S15', 'S16'] },
       { text: '方案不得承诺“修复脑神经”“保证恢复”或把公开数据集分类准确率写成康复有效率。功能量表、真实活动和生活参与需要分别评价。', sourceIds: ['S09', 'S17'] },
     ],
+    discussionHints: [
+      { label: '隐性需要', text: '除了恢复动作，患者是否还在意挫败、依赖他人或无法参与家庭生活？心理与社会参与值得访谈，但不能预设成未被满足的“硬刚需”。', sourceIds: ['S17'] },
+      { label: '付费与落地', text: '分别讨论医院、治疗机构、患者与家庭的购买理由。设备若增加治疗师准备和清洁时间，谁会愿意承担这笔成本？' },
+    ],
   },
   {
     id: 'communication', index: '02', title: '瘫痪者的沟通与设备控制', shortTitle: '沟通与设备控制', english: 'COMMUNICATION / ACCESS',
@@ -87,6 +92,10 @@ export const backgrounds: Background[] = [
     boundaries: [
       { text: '不得把选择任务中的分类结果称为“读心”，也不能未经本人确认就把输出用于重大医疗、财务或法律决定。' },
       { text: '必须保留纠错、撤回、人工确认和离线应急沟通方式。评估指标除选择准确率外，还应包括沟通速度、疲劳、独立纠错和真实表达成功率。', sourceIds: ['S21', 'S22'] },
+    ],
+    discussionHints: [
+      { label: '从基本生活需要追问', text: '表达大小便、身体不适、拒绝与紧急求助，和拼写长句是否同样重要？哪一类需求发生最频繁、延误后果最严重，应通过使用者与照护者访谈判断。', sourceIds: ['S21'] },
+      { label: '难度提示', text: '越基本的沟通越不能容忍误选；脑电接入还要与眼动、开关扫描等方案比较速度、疲劳、校准和照护者负担。', sourceIds: ['S21', 'S22', 'S23'] },
     ],
   },
   {
@@ -115,6 +124,10 @@ export const backgrounds: Background[] = [
       { text: '非专业设备不得承诺预测所有发作、排除发作或自动决定给药与刺激。漏报不等于安全，误报也不能被隐藏；应分别报告敏感度、误报频率和报警延迟。', sourceIds: ['S25'] },
       { text: '出现急性危险时的处置应遵循专业人员的个体化建议和当地急救规范。本资料不提供急救处方，也不建议用户自行停药或调整治疗。', sourceIds: ['S24', 'S26'] },
     ],
+    discussionHints: [
+      { label: '临床责任', text: '设备提示不等于医生诊断。若目标是独居安全，先明确要检测的发作类型，并比较跌倒检测、照护呼叫等更直接的替代方案；不要假设所有癫痫发作都会跌倒。', sourceIds: ['S25', 'S26'] },
+      { label: '难度提示', text: '难点不只在传感器：报警后谁接报、多久响应、误报是否打扰睡眠，都决定产品有没有实际价值。', sourceIds: ['S25'] },
+    ],
   },
   {
     id: 'sleep', index: '04', title: '睡眠监测与闭环调节', shortTitle: '睡眠监测与调节', english: 'SLEEP / CLOSED LOOP',
@@ -141,6 +154,10 @@ export const backgrounds: Background[] = [
     boundaries: [
       { text: '不得用消费级“睡眠分”诊断失眠、睡眠呼吸暂停等疾病，也不得承诺提高记忆或治愈睡眠障碍。异常或持续困扰应进入专业复评流程。', sourceIds: ['S27', 'S28'] },
       { text: '闭环反馈需要音量与刺激上限、觉醒或不适时停止、人工退出和完整日志。研究中的振荡变化不能直接换算成白天功能或长期健康收益。', sourceIds: ['S29'] },
+    ],
+    discussionHints: [
+      { label: '付费讨论', text: '用户会为多一个“睡眠分”付费，还是只为可感知的改善或专业复评价值付费？把监测服务与闭环调节分别讨论，不预设答案。', sourceIds: ['S27', 'S28'] },
+      { label: '两道技术门', text: '闭环首先要靠电极在整夜、长发、翻身等条件下稳定识别睡眠信号，再在合适的慢波相位精准触发声音；检测不稳或时机偏差都会影响反馈，且下游收益仍需验证。', sourceIds: ['S29'] },
     ],
   },
   {
@@ -169,6 +186,10 @@ export const backgrounds: Background[] = [
       { text: '“清醒评分”不能作为继续驾驶或高危作业的安全许可，低置信度时应降级而非假装确定。任何设备都不能用来延长排班或推迟必要休息。', sourceIds: ['S30', 'S31'] },
       { text: '视频、脑电与位置数据应遵循最小化采集、明确用途、限定保存和访问留痕；不得默认把个人状态数据用于绩效惩罚。' },
     ],
+    discussionHints: [
+      { label: '细分市场', text: '不要只谈“所有司机”。比较矿山、航空、长途运输等具体作业：谁承担事故成本、谁采购、谁佩戴，报警后又由谁批准休息或换班？', sourceIds: ['S30', 'S31'] },
+      { label: '落地难度', text: '细分场景规模可能较小，但流程和责任更清楚；需同时验证传感信号、报警提前量、防护装备遮挡和组织处置流程。', sourceIds: ['S32'] },
+    ],
   },
   {
     id: 'learning', index: '06', title: '学习与技能训练状态反馈', shortTitle: '学习与训练反馈', english: 'LEARNING / FEEDBACK',
@@ -195,6 +216,10 @@ export const backgrounds: Background[] = [
     boundaries: [
       { text: '不得用“专注分”给学生贴懒惰、能力或人格标签，也不应把研究工具写成 ADHD 治疗或学业提升的已证实方案。', sourceIds: ['S33', 'S35'] },
       { text: '涉及未成年人时需明确知情同意、数据最小化、退出权和教师／监护人的适当参与，避免公开排名与惩罚性使用；验证需包含主动对照、无反馈迁移测试和延迟复测。', sourceIds: ['S35'] },
+    ],
+    discussionHints: [
+      { label: '付费链条', text: '学生、家长、教师、学校与训练机构中，谁使用、谁受益、谁有预算？如果教师已有答题过程和课堂观察，为什么还需要额外的状态信号？', sourceIds: ['S33', 'S34'] },
+      { label: '验证难度', text: '市场不清楚时先访谈，不急着做脑电产品；若继续探索，必须证明反馈能改变下一步学习行动，而不只是显示一条“专注曲线”。', sourceIds: ['S33'] },
     ],
   },
 ]

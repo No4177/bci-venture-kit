@@ -105,6 +105,7 @@ function TechModal({ card, onClose, selected, onToggle }: { card: TechCard; onCl
           <button className="icon-button" onClick={onClose} aria-label="关闭技术卡"><X size={21} /></button>
         </header>
         <div className="modal-scroll">
+          {card.sensorCount && <div className="sensor-count-callout"><Radio size={19} /><div><span>电极 / 传感器数量</span><strong>{card.sensorCount}</strong><p>先分清采集通道、参考电极和辅助通道；数量增加不等于效果更好。</p></div></div>}
           <div className="plain-detail-grid">
             {([
               ['是什么', card.plain.what],
