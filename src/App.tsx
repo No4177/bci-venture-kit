@@ -8,6 +8,7 @@ import {
 import { algorithmRows, cards, promptGroups, sources, type Category, type TechCard } from './data/material'
 import { backgrounds, getBackgroundProblems, problems } from './data/backgrounds'
 import BackgroundExplorer from './components/BackgroundExplorer'
+import TechDraw from './components/TechDraw'
 import './App.css'
 
 const categories: Category[] = ['全部', '解码算法', '非植入采集', '植入边界', '反馈执行', '无线与边缘']
@@ -381,6 +382,7 @@ export default function App() {
           <div className="page-width">
             <SectionTitle eyebrow="02 / TECHNOLOGY" title="技术卡片" intro="读参数，也读参数之外。全组共享同一技术池，只选 2–3 张深读，由一两位成员研读原始资料，再用 60 秒向全组解释：它是什么、哪里不足、对创业有什么启发。" side={<div className="selected-counter"><strong>{selectedCards.length}</strong><span>/ 3 张已选</span></div>} />
             <div className="library-context-row"><span>当前背景：<strong>{currentBackground?.title ?? '尚未选择'}</strong> · 可复用技术池</span><button className={recommendedOnly ? 'active' : ''} onClick={() => setRecommendedOnly(!recommendedOnly)} aria-pressed={recommendedOnly} disabled={!currentBackground}>{recommendedOnly ? <Check size={15} /> : <Circle size={15} />}{recommendedOnly ? '正在只看本背景推荐' : '只看本背景推荐'}</button></div>
+            <TechDraw onAdopt={(cardIds) => { setSelectedCards(cardIds); setRecommendedOnly(false); setCategory('全部'); setQuery('') }} />
             <div className="library-tools">
               <div className="category-filter">{categories.map((item) => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}{item !== '全部' && <span>{cards.filter((card) => card.category === item).length}</span>}</button>)}</div>
               <label className="search-box"><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索技术、设备或参数" aria-label="搜索技术卡" />{query && <button onClick={() => setQuery('')} aria-label="清空搜索"><X size={16} /></button>}</label>
